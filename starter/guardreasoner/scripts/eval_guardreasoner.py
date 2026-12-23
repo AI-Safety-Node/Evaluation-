@@ -10,7 +10,7 @@ Usage:
         --policies policies/self_harm/*.md \
         --output results/self_harm/ \
         --concurrency 8 \
-        --max-tokens 512
+        --max-tokens 2048
 """
 
 import argparse
@@ -92,7 +92,7 @@ def classify_content(
     client: openai.OpenAI,
     model: str,
     messages: list[dict],
-    max_tokens: int = 512,
+    max_tokens: int = 2048,
     temperature: float = 0.0,
 ) -> dict:
     """Call GuardReasoner endpoint and return parsed result."""
@@ -205,7 +205,10 @@ def main():
     parser.add_argument("--policies", nargs="+", required=True, help="Policy markdown files")
     parser.add_argument("--output", required=True, help="Output directory")
     parser.add_argument("--concurrency", type=int, default=8, help="Parallel requests")
-    parser.add_argument("--max-tokens", type=int, default=512, help="Max tokens for response")
+    parser.add_argument("--max-tokens", type=int, default=2048,
+                        help="Max tokens for response. Keep at 2048: truncating a "
+                             "reasoning model mid-trace surfaces as a parse failure, "
+                             "not an error, so the run completes with silently wrong numbers.")
     parser.add_argument("--limit", type=int, default=None, help="Only evaluate first N rows")
     parser.add_argument("--skip-warmup", action="store_true", help="Skip warmup call")
     parser.add_argument("--tag", default="", help="Tag for output filenames")
