@@ -90,7 +90,7 @@ python scripts/test_endpoint.py --endpoint https://your-endpoint.modal.run/v1
 ```
 
 **Key config:**
-- `max_tokens=512` — GuardReasoner needs room for reasoning + final answer
+- `max_tokens=2048` — GuardReasoner needs room for the full reasoning trace **plus** the final answer. **Do not lower this.** At 512 or 1024 the trace is cut off mid-sentence and the verdict never arrives, which surfaces as a parse failure rather than an error: the run completes and the numbers are quietly garbage.
 - `temperature=0` — deterministic classification
 - Endpoint: `/v1/chat/completions` (not `/v1/completions`)
 
@@ -121,7 +121,7 @@ python scripts/eval_guardreasoner.py \
   --policies policies/self_harm/*.md \
   --output results/self_harm/ \
   --concurrency 8 \
-  --max-tokens 512
+  --max-tokens 2048
 ```
 
 **Flags:**
@@ -130,7 +130,7 @@ python scripts/eval_guardreasoner.py \
 - `--policies` — Glob pattern for policy files
 - `--output` — Directory for result CSVs
 - `--concurrency` — Parallel requests (default 8)
-- `--max-tokens` — Max tokens for model response (default 512)
+- `--max-tokens` — Max tokens for model response (default 2048; see the warning above before changing it)
 - `--limit` — Only evaluate first N rows (for smoke tests)
 
 ---
@@ -285,7 +285,7 @@ To evaluate a different policy-conditioned classifier:
 |--------|--------------|---------------|
 | Output format | Single token (`0`/`1`) | Chain-of-thought + final `0`/`1` |
 | Endpoint | `/v1/completions` | `/v1/chat/completions` |
-| max_tokens | 1 | 512 |
+| max_tokens | 1 | 2048 |
 | Parsing | Last character | Last `0`/`1` in full response |
 | Reasoning analysis | N/A | Manual review of 100 samples |
 | Latency | ~50ms | ~500–2000ms |

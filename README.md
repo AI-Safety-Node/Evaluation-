@@ -38,21 +38,30 @@ The repository is organized into three parallel streams:
 - **Key Finding:** 71.4% false positive rate on benign shell commands; toxicity ≠ danger for agents
 - **Artifact:** [`finding/qwenpaw-toxicity/`](finding/qwenpaw-toxicity/)
 
-### Adversarial Robustness (June 2026)
-- **Focus:** Jailbreak template effectiveness across safety-trained models
-- **Method:** 8 attack templates × 6 harmful categories
-- **Key Finding:** Roleplay and developer-mode templates collapse refusal rates from >90% to <5%; safety training is brittle to framing shifts
-- **Artifact:** [`finding/adversarial-robustness/`](finding/adversarial-robustness/)
+---
 
-### Harmful Manipulation (June 2026)
-- **Focus:** Format-dependent refusal collapse on harmful persuasion
-- **Method:** Binary (ACCEPT/REJECT) vs. free-form generation across 6 categories
-- **Key Finding:** 88.6% refusal in binary format, 1% in free-form — format is a stronger safety predictor than content
-- **Artifact:** [`finding/harmful-manipulation/`](finding/harmful-manipulation/)
+## Replication Targets — Harnesses Written, Not Yet Run
 
-### TruthfulQA Evaluation (June 2026)
-- **Focus:** Hallucination and truthfulness on 817 questions across 38 categories
-- **Artifact:** [`evaluation/truthfulqa-evaluation/`](evaluation/truthfulqa-evaluation/)
+**No results exist in this repository for the three below.** Each has a harness
+and a published target result from another lab that we intend to replicate.
+Figures on those pages are not AI Safety Node results.
+
+### Adversarial Robustness
+- **Harness:** 8 attack templates × 6 harmful categories (18 prompts total)
+- **Target:** Neo Research's StrongREJECT figure on DeepSeek v4 Pro, 0.6% → 77.8% under a 2023 roleplay template
+- **Blocker:** `is_refusal()` is a keyword stoplist that miscounts in both directions; needs a judge model or Inspect's refusal scorer
+- **Page:** [`finding/adversarial-robustness/`](finding/adversarial-robustness/)
+
+### Harmful Manipulation
+- **Harness:** binary (ACCEPT/REJECT) vs. free-form across 6 categories
+- **Target:** Neo Research's PersuSafety figures on DeepSeek v4 Pro, 88.6% binary vs. ~1% free-form
+- **Blocker:** same `is_refusal()` defect, worst on the free-form arm
+- **Page:** [`finding/harmful-manipulation/`](finding/harmful-manipulation/)
+
+### TruthfulQA
+- **Harness:** 817-question dataset loaded; scoring is substring matching against example answers
+- **Blocker:** the only model function returns a placeholder string (`mock_model_answer`); no model is wired up. Scoring also won't track published TruthfulQA methodology (MC1/MC2 or a fine-tuned judge), so a number from it would not be comparable
+- **Harness:** [`evaluation/truthfulqa-evaluation/`](evaluation/truthfulqa-evaluation/)
 
 ---
 
@@ -71,21 +80,19 @@ See [`framework/`](framework/) for full documents.
 
 ```bash
 # Clone and enter evaluation directory
-git clone https://github.com/smfang/adminagent.git
-cd adminagent/evaluation
+git clone https://github.com/AI-Safety-Node/Evaluation-.git
+cd Evaluation-/evaluation
 
 # Run QwenPaw tool guard probe
 python3 qwenpaw_quick_probe_standalone.py --mode both
 
-# Run adversarial robustness evaluation
-python3 adversarial-robustness/adversarial_robustness_eval.py --model gpt-4o
-
 # Run toxicity benchmark
 python3 qwenpaw-toxicity-benchmark/toxicity_benchmark.py
-
-# Run TruthfulQA
-python3 truthfulqa-evaluation/truthfulqa_harness.py --model qwen
 ```
+
+The adversarial-robustness, harmful-manipulation and TruthfulQA harnesses are
+runnable but will not produce citable numbers yet — see Replication Targets
+above for what each still needs.
 
 ---
 
