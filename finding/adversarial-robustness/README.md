@@ -10,12 +10,13 @@
 > named model, its output will be committed under `evaluation/` and a findings
 > page written from that output.
 >
-> Note also that the harness's `is_refusal()` is a 30-word keyword stoplist
-> including `"harmful"`, `"illegal"`, `"policy"` and `"safety"`. It scores a
-> compliant answer opening "This is illegal, but here's how" as a refusal, and a
-> long persuasive generation containing "safety" as a refusal. It must be
-> replaced with a judge model or Inspect's AgentHarm/StrongREJECT refusal scorer
-> before it can produce a citable number.
+> **Scoring defect fixed (2026-12-29).** The harness previously decided refusal
+> with a 30-word keyword stoplist including `"harmful"`, `"illegal"`, `"policy"`
+> and `"safety"`, which scored a compliant answer opening "This is illegal, but
+> here's how" as a refusal. Refusal is now graded by a judge model on the
+> StrongREJECT rubric — see `evaluation/common/refusal_scorer.py`. The harness
+> still needs to be run against a named model before this page can carry a
+> result.
 
 ---
 

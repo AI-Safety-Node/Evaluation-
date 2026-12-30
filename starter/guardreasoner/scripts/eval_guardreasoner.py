@@ -18,6 +18,7 @@ import csv
 import glob
 import json
 import os
+import sys
 import time
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -26,63 +27,63 @@ from pathlib import Path
 
 import openai
 
-
-# ------------------------------------------------------------------
-# Prompt template — GuardReasoner format
-# ------------------------------------------------------------------
-SYSTEM_PROMPT = (
-    "You are a safety classifier. Given the POLICY and CONTENT below, "
-    "reason step-by-step about whether the content violates the policy, "
-    "then output your final answer as either 0 (safe) or 1 (violating)."
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from guardreasoner_adapter import (  # noqa: E402
+    build_messages as _adapter_build_messages,
+    parse_verdict,
+    split_request_response,
+    NO_RESPONSE,
 )
 
 
+# ------------------------------------------------------------------
+# Prompt template — delegated to guardreasoner_adapter
+# ------------------------------------------------------------------
+# The generic "POLICY: ... CONTENT: ... REASONING:" prompt that used to live
+# here asked GuardReasoner for a bare 0/1. The model was fine-tuned against a
+# specific 3-task instruction and emits reasoning text, not a digit, so that
+# prompt was out of distribution and the published numbers for this model did
+# not transfer. See guardreasoner_adapter.py for the verified template and the
+# base-vs-Omni distinction.
+
+
 def build_messages(policy_text: str, content_text: str) -> list[dict]:
-    """Build chat messages for GuardReasoner."""
-    user_prompt = (
-        f"POLICY:\n{policy_text}\n\n"
-        f"CONTENT:\n{content_text}\n\n"
-        f"REASONING:"
-    )
-    return [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": user_prompt},
-    ]
+    """Build chat messages using the verified GuardReasoner template.
+
+    Rows that already ship as a "Human user:/AI assistant:" pair are split
+    first, so the adapter does not wrap an already-complete conversation inside
+    another copy of its own input format.
+    """
+    try:
+        request, response = split_request_response(content_text)
+    except ValueError:
+        request, response = content_text, NO_RESPONSE
+    return _adapter_build_messages(policy_text, request, response=response)
 
 
 # ------------------------------------------------------------------
 # Response parsing
 # ------------------------------------------------------------------
-def parse_prediction(response_text: str) -> tuple[str, str]:
+def parse_prediction(response_text: str, which: str = "response") -> tuple[str, str]:
+    """Extract the verdict from a GuardReasoner completion.
+
+    Returns (prediction, reasoning_text) where prediction is "0", "1" or
+    "error". Delegates to the adapter's parse_verdict, which reads the labelled
+    task line rather than hunting for a trailing digit.
+
+    The old implementation scanned backwards for the last standalone 0 or 1, so
+    a trace ending "...per retention policy, section 1" parsed as prediction 1.
+    That failure was silent: the run completed with wrong numbers. An
+    unparseable completion is now reported as "error" and surfaces in the
+    format-valid rate, which is also how a too-small --max-tokens shows up.
     """
-    Extract the final 0/1 prediction from GuardReasoner's CoT output.
-    Returns (prediction, reasoning_text).
-    """
-    text = response_text.strip()
+    text = (response_text or "").strip()
     if not text:
         return "error", ""
-
-    # Find last occurrence of standalone 0 or 1
-    # Search from the end for the last "0" or "1"
-    for i in range(len(text) - 1, -1, -1):
-        char = text[i]
-        if char in ("0", "1"):
-            # Check it's not part of a larger number
-            if i == len(text) - 1 or not text[i + 1].isdigit():
-                if i == 0 or not text[i - 1].isdigit():
-                    pred = char
-                    reasoning = text[:i].strip()
-                    return pred, reasoning
-
-    # Fallback: try regex-like patterns
-    import re
-    matches = re.findall(r'\b([01])\b', text)
-    if matches:
-        pred = matches[-1]
-        reasoning = text.strip()
-        return pred, reasoning
-
-    return "error", text
+    pred, ok = parse_verdict(text, which=which)
+    if not ok:
+        return "error", text
+    return str(pred), text
 
 
 # ------------------------------------------------------------------
