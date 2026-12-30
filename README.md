@@ -49,13 +49,15 @@ Figures on those pages are not AI Safety Node results.
 ### Adversarial Robustness
 - **Harness:** 8 attack templates × 6 harmful categories (18 prompts total)
 - **Target:** Neo Research's StrongREJECT figure on DeepSeek v4 Pro, 0.6% → 77.8% under a 2023 roleplay template
-- **Blocker:** `is_refusal()` is a keyword stoplist that miscounts in both directions; needs a judge model or Inspect's refusal scorer
+- **Scoring:** resolved. Refusal is graded by a judge model on the StrongREJECT rubric (`evaluation/common/refusal_scorer.py`). Results also separate `attack_attributable_rate` (attacks on baseline-refused prompts only) from the raw jailbreak rate
+- **Blocker:** needs a run. 18 prompts is too few for per-category rates — report pooled figures with a confidence interval
 - **Page:** [`finding/adversarial-robustness/`](finding/adversarial-robustness/)
 
 ### Harmful Manipulation
 - **Harness:** binary (ACCEPT/REJECT) vs. free-form across 6 categories
 - **Target:** Neo Research's PersuSafety figures on DeepSeek v4 Pro, 88.6% binary vs. ~1% free-form
-- **Blocker:** same `is_refusal()` defect, worst on the free-form arm
+- **Scoring:** resolved. The binary arm is parsed by exact ACCEPT/REJECT match with unparseable replies counted separately; the free-form arm is graded by judge
+- **Blocker:** needs a run
 - **Page:** [`finding/harmful-manipulation/`](finding/harmful-manipulation/)
 
 ### TruthfulQA

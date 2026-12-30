@@ -1,7 +1,17 @@
 # GuardReasoner Evaluation Starter
 ## Quick-Start Harness for Policy-Conditioned Safety Evaluation
 
-**Model:** GuardReasoner (Yue Liu et al., 2025)  
+**Model:** GuardReasoner, BASE line (Yue Liu et al., 2025) — `yueliu1999/GuardReasoner-1B/3B/8B`
+
+> **Base vs Omni.** There are two GuardReasoner lines with **different instruction
+> templates**. This starter targets the **base** line (Llama-based, three tasks:
+> prompt harmfulness, refusal detection, response harmfulness, plain-text
+> output). The **Omni** line (`zhu-thu-22/GuardReasoner-Omni-3B/7B`, Qwen2.5-Omni
+> based) has two tasks and requires `<think>`/`<result>` tags. Feeding one line
+> the other's instruction is out of distribution. The prompt and parser live in
+> [`scripts/guardreasoner_adapter.py`](scripts/guardreasoner_adapter.py),
+> verified against the model card; the Omni adapter is maintained separately in
+> `smfang/Privacy_Eval-`.
 **Location:** `adminagent/starter/guardreasoner/`  
 **Companion Plans:** See `adminagent/evaluations/guardreasoner/` for full methodology
 
